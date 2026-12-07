@@ -34,7 +34,7 @@
                 </imageView>
                 <textField focusRingType="none" horizontalHuggingPriority="246" verticalHuggingPriority="750" horizontalCompressionResistancePriority="748" verticalCompressionResistancePriority="1" translatesAutoresizingMaskIntoConstraints="NO" id="MUz-Zg-syW">
                     <rect key="frame" x="32" y="8" width="96" height="16"/>
-                    <textFieldCell key="cell" title="Berlin Spandau" id="HXv-bf-4as">
+                    <textFieldCell key="cell" lineBreakMode="truncatingTail" title="Berlin Spandau" usesSingleLineMode="YES" id="HXv-bf-4as">
                         <font key="font" metaFont="system"/>
                         <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
                         <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -48,12 +48,15 @@
                     <rect key="frame" x="12" y="0.0" width="12" height="10"/>
                     <imageCell key="cell" refusesFirstResponder="YES" alignment="left" imageScaling="axesIndependently" image="stop_badge" id="Jiy-yf-mFL"/>
                 </imageView>
-                <stackView distribution="fill" orientation="horizontal" alignment="top" horizontalStackHuggingPriority="249.99998474121094" verticalStackHuggingPriority="249.99998474121094" detachesHiddenViews="YES" translatesAutoresizingMaskIntoConstraints="NO" id="EeZ-0x-y4a">
+                <stackView distribution="fill" orientation="horizontal" alignment="top" spacing="4" horizontalStackHuggingPriority="249.99998474121094" verticalStackHuggingPriority="249.99998474121094" detachesHiddenViews="YES" translatesAutoresizingMaskIntoConstraints="NO" id="EeZ-0x-y4a">
                     <rect key="frame" x="184" y="8" width="129" height="16"/>
                     <subviews>
                         <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="ARd-fJ-jiR">
                             <rect key="frame" x="-2" y="0.0" width="39" height="16"/>
-                            <textFieldCell key="cell" lineBreakMode="clipping" title="18:59" id="tXd-sO-ohi">
+                            <constraints>
+                                <constraint firstAttribute="width" constant="38" id="time-column-width"/>
+                            </constraints>
+                            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="18:59" usesSingleLineMode="YES" id="tXd-sO-ohi">
                                 <font key="font" metaFont="system"/>
                                 <color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/>
                                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -61,7 +64,10 @@
                         </textField>
                         <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="7VP-jg-Pym">
                             <rect key="frame" x="41" y="0.0" width="27" height="16"/>
-                            <textFieldCell key="cell" lineBreakMode="clipping" title="+15" id="MRj-Tv-jfj">
+                            <constraints>
+                                <constraint firstAttribute="width" constant="32" id="delay-column-width"/>
+                            </constraints>
+                            <textFieldCell key="cell" lineBreakMode="clipping" alignment="right" title="+15" usesSingleLineMode="YES" id="MRj-Tv-jfj">
                                 <font key="font" metaFont="system"/>
                                 <color key="textColor" name="systemRedColor" catalog="System" colorSpace="catalog"/>
                                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
@@ -72,7 +78,7 @@
                             <constraints>
                                 <constraint firstAttribute="width" constant="55" id="efD-M9-fBU"/>
                             </constraints>
-                            <textFieldCell key="cell" alignment="right" title="Gleis 22" id="Zxn-3H-cny">
+                            <textFieldCell key="cell" lineBreakMode="truncatingTail" alignment="right" title="Gl. 22" usesSingleLineMode="YES" id="Zxn-3H-cny">
                                 <font key="font" metaFont="system"/>
                                 <color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/>
                                 <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>

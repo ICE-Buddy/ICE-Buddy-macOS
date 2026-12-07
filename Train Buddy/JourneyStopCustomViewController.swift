@@ -55,12 +55,8 @@ class JourneyStopCustomViewController: NSViewController {
         }
         
         let delay = stop.departureDelay.isEmpty ? stop.arrivalDelay : stop.departureDelay
-        if delay.isEmpty {
-            self.delayLabel.isHidden = true
-        } else {
-            self.delayLabel.isHidden = false
-            self.delayLabel.stringValue = delay
-        }
+        // Keep the delay column in the layout even when this stop is on time.
+        self.delayLabel.stringValue = delay
         
         if stop.trainStation.name == MenuBarController.ausstiegsAlarmStation {
             ausstiegsAlarmIcon.isHidden = false
@@ -69,10 +65,12 @@ class JourneyStopCustomViewController: NSViewController {
         }
         
         self.stopNameLabel.stringValue = stop.trainStation.name + (stop.isCancelled ? " (" + NSLocalizedString("Cancelled", comment: "") + ")" : "")
-        if let track = stop.trainTrack?.actual {
-            self.trackLabel.stringValue = String(format: NSLocalizedString("Platform %@", comment: ""), track)
+        if let track = stop.trainTrack?.actual, !track.isEmpty {
+            self.trackLabel.stringValue = String(format: NSLocalizedString("Pl. %@", comment: "Abbreviated platform label in a journey row"), track)
+            self.trackLabel.setAccessibilityValue(String(format: NSLocalizedString("Platform %@", comment: ""), track))
         } else {
             self.trackLabel.stringValue = ""
+            self.trackLabel.setAccessibilityValue(nil)
         }
         
         self.arriveTimeLabel.stringValue = (stop.actualArrival ?? stop.scheduledArrival ?? stop.actualDeparture ?? stop.scheduledDeparture)?.minuteTimeString ?? "–"
@@ -80,6 +78,8 @@ class JourneyStopCustomViewController: NSViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        arriveTimeLabel.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        delayLabel.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         self.reloadUI()
         // Do view setup here.
     }

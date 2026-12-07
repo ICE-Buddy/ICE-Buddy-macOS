@@ -1,3 +1,14 @@
+# Train Buddy 2.0.0 — 2026-12-07
+
+- Fix Deutsche Bahn connectivity with the current `/api1/rs/trip` format and top-level internet status. Retain the older `/api1/rs/tripInfo/trip` endpoint as a fallback for HTTP 404/410.
+- Keep one status menu across disconnected and connected states, so incoming train data updates the menu on its first opening. Continue probing every 15 seconds while closed, and poll while open.
+- Clicking pinned speed forces a fresh onboard snapshot; simultaneous refreshes coalesce. Show the age of the last successful refresh, updated every second while the speed menu is open. Failed requests do not advance that timestamp.
+- Remove the macOS route map and its view resources because the current ICE portal no longer supplies station coordinates.
+- Keep times, small delays and abbreviated platforms in consistent single-line columns. Preserve legacy login-item preferences during migration.
+- Recheck open PRs: macOS #3 (changed delay presentation) remains excluded; #6 is a full SwiftUI rewrite, with no new Italian/Spanish adapters. DBConnect has no open PRs. Release notes cover only implemented operators: ICE/DB, TGV, ÖBB and ČD.
+- Bump the Mac app to 2.0.0 (16). This release does not change the separate iOS target's version or publish it.
+- Validation: 17 API tests and two app-hosted macOS tests pass. Current ICE data was read on board ICE 643, including 14 stops and ICE 2 / BR 402 / Tz 204 identification. Other operators remain fixture-validated, not newly tested on their trains.
+
 # Train Buddy development update — 2026-10-22
 
 ## Changes

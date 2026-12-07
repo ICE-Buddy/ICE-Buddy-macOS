@@ -8,7 +8,6 @@
 "Launch at Login" = "Beim Anmelden starten";
 "Questions? → Hit me up on Twitter!" = "Fragen? → Schreib mir auf Twitter!";
 "Quit Train Buddy" = "Train Buddy beenden";
-"Route on Map" = "Route auf der Karte";
 "Share Train Buddy" = "Train Buddy teilen";
 "Unpin from Menu Bar" = "Aus Menüleiste lösen";
 "Get reminded 10 mins before you reach your stop" = "Erinnerung 10 Minuten vor deinem Halt";
@@ -30,6 +29,7 @@
 "Train" = "Zug";
 "Cancelled" = "Halt entfällt";
 "Platform %@" = "Gleis %@";
+"Pl. %@" = "Gl. %@";
 
 "Report API problem…" = "API-Problem melden…";
 "API diagnostics" = "API-Diagnose";
@@ -42,3 +42,7 @@
 "Choose another location and try again." = "Wähle einen anderen Speicherort und versuche es erneut.";
 "Email could not be prepared" = "E-Mail konnte nicht vorbereitet werden";
 "Save the report and attach it to an email to %@, for example in webmail. Nothing has been sent." = "Speichere den Bericht und hänge ihn an eine E-Mail an %@ an, zum Beispiel im Webmail. Es wurde nichts versendet.";
+
+"Looking for your train…" = "Dein Zug wird gesucht…";
+"Last refreshed: %@" = "Zuletzt aktualisiert: %@";
+"Never" = "Noch nie";

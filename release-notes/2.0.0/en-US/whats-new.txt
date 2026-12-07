@@ -1,0 +1,9 @@
+ICE Buddy is now Train Buddy!
+
+• Fixes missing live information on Deutsche Bahn trains, with support for both current and older ICE portals.
+• Travel beyond ICE: support for French TGV trains, ÖBB Railnet, ČD onboard Wi-Fi and DB Regio Zugportal. Available information depends on the train's onboard portal.
+• Train information now updates in the open menu when a connection becomes available.
+• Click the pinned speed to fetch live information immediately. Its menu shows when the last successful refresh occurred.
+• Clearer platform, time and delay columns. Small delays remain fully visible.
+• Preview and share an API diagnostic report with trainbuddy@riedel.wtf when something goes wrong.
+• Removes the unavailable route map.

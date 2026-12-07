@@ -13,7 +13,7 @@ final class Train_BuddyTests: XCTestCase {
             _ = controller.view
             XCTAssertEqual(controller.stopNameLabel.stringValue, "Graz Hbf")
             XCTAssertNotEqual(controller.arriveTimeLabel.stringValue, "–")
-            XCTAssertTrue(controller.delayLabel.isHidden, "Missing forecasts must not invent a delay")
+            XCTAssertEqual(controller.delayLabel.stringValue, "", "Missing forecasts must not invent a delay")
             loaded.fulfill()
         }
         wait(for: [loaded], timeout: 3)

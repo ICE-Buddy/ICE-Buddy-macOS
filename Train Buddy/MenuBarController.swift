@@ -8,6 +8,7 @@
 import Foundation
 import AppKit
 import LaunchAtLogin
+import ServiceManagement
 import FredKit
 import UserNotifications
 import DBConnect
@@ -31,6 +32,9 @@ class MenuBarController: NSObject {
     
     private var iceStatusItem: NSStatusItem?
     private var currentSpeedStatusItem: NSStatusItem?
+    private let speedLastRefreshMenuItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private var speedLastRefreshedAt: Date?
+    private var speedMenuTimer: Timer?
     
     let iceHeaderMenuItem = NSMenuItem()
     
@@ -54,19 +58,13 @@ class MenuBarController: NSObject {
     
     private let diagnosticsController = APIDiagnosticsController()
     let reportAPIProblemMenuItem = NSMenuItem(title: "Report API problem…".localized, action: nil, keyEquivalent: "")
-    let disconnectedReportAPIProblemMenuItem = NSMenuItem(title: "Report API problem…".localized, action: nil, keyEquivalent: "")
 
     let aboutMenuItem = NSMenuItem(title: "About".localized, action: nil, keyEquivalent: "")
     let launchAtLoginMenuItem = NSMenuItem(title: "Launch at Login".localized, action: nil, keyEquivalent: "")
     let twitterMenuItem = NSMenuItem(title: "Questions? → Hit me up on Twitter!".localized, action: nil, keyEquivalent: "")
     let quitMenuItem = NSMenuItem(title: "Quit Train Buddy".localized, action: nil, keyEquivalent: "")
     
-    let mapVC = JourneyMapViewController()
-    let showMapMenuItem = NSMenuItem(title: "Route on Map".localized, action: nil, keyEquivalent: "")
-    let mapMenuItem = NSMenuItem()
-    
     let menu = NSMenu(title: "Train Buddy Active")
-    let disconnectedMenu = NSMenu(title: "Train Buddy Disconnected")
     
     let shareICEBuddy = NSMenuItem(title: "Share Train Buddy".localized, action: nil, keyEquivalent: "")
     
@@ -75,15 +73,10 @@ class MenuBarController: NSObject {
     var ausstiegsalarmTimer: Timer?
     
     func refreshSpeedMenuItem() {
-        let statusBar = NSStatusBar.system
-        
         speedUpdateTimer?.invalidate()
         
         if !isSpeedPinned {
-            if let currentSpeedStatusItem = currentSpeedStatusItem {
-                statusBar.removeStatusItem(currentSpeedStatusItem)
-                self.currentSpeedStatusItem = nil
-            }
+            removeSpeedStatusItem()
         } else {
             self.refreshSpeedInStatusBar()
             speedUpdateTimer = Timer.scheduledTimer(withTimeInterval: 11, repeats: true) { _ in
@@ -190,32 +183,53 @@ class MenuBarController: NSObject {
         }
     }
     
-    private func refreshSpeedInStatusBar() {
-        dataController.loadSnapshot(demoMode: demoMode) { snapshot, _ in
-            guard self.isSpeedPinned, let status = snapshot?.status else {
-                self.removeSpeedStatusItem()
-                return
-            }
-            // Keep the same item across updates. Recreating it loses its position/visibility on Tahoe.
-            if self.currentSpeedStatusItem == nil {
-                let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-                item.autosaveName = "current-speed"
-                let speedMenu = NSMenu()
-                let unpin = NSMenuItem(title: "Unpin from Menu Bar".localized, action: #selector(self.toggleSpeedPin), keyEquivalent: "")
-                unpin.target = self
-                speedMenu.addItem(unpin)
-                item.menu = speedMenu
-                self.currentSpeedStatusItem = item
-            }
+    private func refreshSpeedInStatusBar(forceRefresh: Bool = false) {
+        guard isSpeedPinned else { return }
+        // Keep the same item across updates, including temporary request failures.
+        if currentSpeedStatusItem == nil {
+            let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            item.autosaveName = "current-speed"
+            item.button?.title = "– km/h".localized
+            let speedMenu = NSMenu()
+            speedMenu.delegate = self
+            speedMenu.addItem(speedLastRefreshMenuItem)
+            speedMenu.addItem(.separator())
+            let unpin = NSMenuItem(title: "Unpin from Menu Bar".localized, action: #selector(toggleSpeedPin), keyEquivalent: "")
+            unpin.target = self
+            speedMenu.addItem(unpin)
+            item.menu = speedMenu
+            currentSpeedStatusItem = item
+            updateSpeedRefreshTime()
+        }
+        dataController.loadSnapshot(demoMode: demoMode, forceRefresh: forceRefresh) { snapshot, _ in
+            guard self.isSpeedPinned, let snapshot = snapshot, let status = snapshot.status else { return }
             let formatter = MeasurementFormatter()
             formatter.unitOptions = .providedUnit
             self.currentSpeedStatusItem?.button?.title = formatter.string(from: status.currentSpeed)
+            self.speedLastRefreshedAt = snapshot.fetchedAt
+            self.updateSpeedRefreshTime()
         }
+    }
+
+    private func updateSpeedRefreshTime() {
+        let value: String
+        if let date = speedLastRefreshedAt {
+            let formatter = RelativeDateTimeFormatter()
+            formatter.dateTimeStyle = .numeric
+            formatter.unitsStyle = .abbreviated
+            value = formatter.localizedString(for: date, relativeTo: Date())
+        } else {
+            value = "Never".localized
+        }
+        speedLastRefreshMenuItem.title = localized("Last refreshed: %@", value)
+        currentSpeedStatusItem?.menu?.update()
     }
 
     private func removeSpeedStatusItem() {
         if let item = currentSpeedStatusItem { NSStatusBar.system.removeStatusItem(item) }
         currentSpeedStatusItem = nil
+        speedMenuTimer?.invalidate()
+        speedLastRefreshedAt = nil
     }
 
     var refreshAusstiegsAlarmMenuNextTime = false
@@ -322,17 +336,49 @@ class MenuBarController: NSObject {
         
         iceHeaderMenuItem.view = iceHeaderVC.view
         
-        let mapMenu = NSMenu(title: "Map Menu")
-        
-        showMapMenuItem.submenu = mapMenu
-        mapMenuItem.view = mapVC.view
-        mapMenu.addItem(mapMenuItem)
-        
-        self.refreshMenuBarMenues()
+        showDisconnectedMenu(message: "Looking for your train…".localized)
+        refreshMetaData()
+        scheduleRefresh(every: 15)
     }
     
     @objc func toggleLaunchAtLogin() {
-        LaunchAtLogin.isEnabled = !LaunchAtLogin.isEnabled
+        if #available(macOS 13, *) {
+            let service = SMAppService.mainApp
+            do {
+                switch service.status {
+                case .enabled:
+                    try service.unregister()
+                case .requiresApproval:
+                    SMAppService.openSystemSettingsLoginItems()
+                default:
+                    try service.register()
+                    if service.status == .requiresApproval {
+                        SMAppService.openSystemSettingsLoginItems()
+                    }
+                }
+
+                if service.status == .enabled {
+                    LaunchAtLogin.migrateIfNeeded()
+                }
+            } catch {
+                NSApp.activate(ignoringOtherApps: true)
+                NSAlert(error: error).runModal()
+            }
+        } else {
+            LaunchAtLogin.isEnabled = !LaunchAtLogin.isEnabled
+        }
+
+        refreshLaunchAtLoginMenuItems()
+    }
+
+    private func refreshLaunchAtLoginMenuItems() {
+        let state: NSControl.StateValue
+        if #available(macOS 13, *), SMAppService.mainApp.status == .requiresApproval {
+            state = .mixed
+        } else {
+            state = LaunchAtLogin.isEnabled ? .on : .off
+        }
+        launchAtLoginMenuItem.state = state
     }
     
     @objc func openWifiLogin() {
@@ -383,7 +429,6 @@ class MenuBarController: NSObject {
         self.menu.addItem(NSMenuItem.separator())
         // connection stops dynamically added inbetween
         self.menu.addItem(NSMenuItem.separator())
-        self.menu.addItem(showMapMenuItem)
         self.menu.addItem(ausstiegsAlarmMenuItem)
         self.menu.addItem(internetQualityMenuitem)
         self.menu.addItem(NSMenuItem.separator())
@@ -399,7 +444,6 @@ class MenuBarController: NSObject {
         
         self.menu.update()
         self.iceStatusItem?.menu = self.menu
-        self.refreshMetaData()
         
     }
     
@@ -407,6 +451,7 @@ class MenuBarController: NSObject {
         self.isSpeedPinned = !self.isSpeedPinned
         self.refreshSpeedMenuItem()
         refreshMenuBarMenues()
+        refreshMetaData()
     }
     
     var isSpeedPinned: Bool {
@@ -427,42 +472,32 @@ class MenuBarController: NSObject {
     let disconnectedMenuItem = NSMenuItem(title: "Connect to supported onboard Wi-Fi: ICE, TGV, ÖBB, ČD or DB Regio".localized, action: nil, keyEquivalent: "")
     let openLoginMenuItem = NSMenuItem(title: "Open LogIn.WIFIonICE.de in Safari".localized, action: nil, keyEquivalent: "")
     
-    let disconnectedLaunchAtLoginMenuItem = NSMenuItem(title: "Launch at Login".localized, action: nil, keyEquivalent: "")
-    let disconnectedTwitterMenuItem = NSMenuItem(title: "Questions? → Hit me up on Twitter!".localized, action: nil, keyEquivalent: "")
-    let disconnectedqQitMenuItem = NSMenuItem(title: "Quit Train Buddy".localized, action: nil, keyEquivalent: "")
-    let disconnectedAboutMenuItem = NSMenuItem(title: "About".localized, action: nil, keyEquivalent: "")
-    
-    var isConnected = true
-    private func showDisconnectedMenu() {
+    var isConnected = false
+    private func showDisconnectedMenu(message: String? = nil) {
         isConnected = false
-        removeSpeedStatusItem()
-        
-        disconnectedLaunchAtLoginMenuItem.action = #selector(toggleLaunchAtLogin)
-        disconnectedLaunchAtLoginMenuItem.target = self
-        
-        disconnectedTwitterMenuItem.action = #selector(hmuTwitter)
-        disconnectedTwitterMenuItem.target = self
-        
-        disconnectedReportAPIProblemMenuItem.action = #selector(reportAPIProblem)
-        disconnectedReportAPIProblemMenuItem.target = self
+        currentSpeedStatusItem?.button?.title = "– km/h".localized
+        disconnectedMenuItem.title = message ?? "Connect to supported onboard Wi-Fi: ICE, TGV, ÖBB, ČD or DB Regio".localized
+        // Keep the same NSMenu while it is tracking. Replacing the status item's
+        // menu leaves the open menu showing the old disconnected state.
+        if menu.items.first !== disconnectedMenuItem {
+            menu.removeAllItems()
+            journeyViewControllers.removeAll()
+            menu.addItem(disconnectedMenuItem)
+            menu.addItem(.separator())
+            [reportAPIProblemMenuItem, aboutMenuItem, launchAtLoginMenuItem, twitterMenuItem, quitMenuItem].forEach(menu.addItem)
+        }
+        menu.delegate = self
+        menu.update()
+        iceStatusItem?.menu = menu
+    }
 
-        disconnectedAboutMenuItem.action = #selector(showAbout)
-        disconnectedAboutMenuItem.target = self
-        
-        disconnectedqQitMenuItem.action = #selector(quitApp)
-        disconnectedqQitMenuItem.target = self
-        
-        disconnectedMenu.removeAllItems()
-        disconnectedMenu.delegate = self
-        disconnectedMenu.addItem(disconnectedMenuItem)
-        self.disconnectedMenu.addItem(NSMenuItem.separator())
-        self.disconnectedMenu.addItem(disconnectedReportAPIProblemMenuItem)
-        self.disconnectedMenu.addItem(disconnectedAboutMenuItem)
-        self.disconnectedMenu.addItem(disconnectedLaunchAtLoginMenuItem)
-        self.disconnectedMenu.addItem(disconnectedTwitterMenuItem)
-        self.disconnectedMenu.addItem(disconnectedqQitMenuItem)
-        self.disconnectedMenu.update()
-        self.iceStatusItem?.menu = disconnectedMenu
+    private func scheduleRefresh(every interval: TimeInterval) {
+        continousUpdateTimer?.invalidate()
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
+            self?.refreshMetaData()
+        }
+        continousUpdateTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
     }
     
     
@@ -486,21 +521,18 @@ class MenuBarController: NSObject {
     
     @objc func refreshMetaData() {
         
-        if LaunchAtLogin.isEnabled {
-            launchAtLoginMenuItem.state = .on
-            disconnectedLaunchAtLoginMenuItem.state = .on
-        } else {
-            launchAtLoginMenuItem.state = .off
-            disconnectedLaunchAtLoginMenuItem.state = .off
-        }
+        refreshLaunchAtLoginMenuItems()
 
         dataController.loadSnapshot(demoMode: demoMode) { snapshot, _ in
             guard let snapshot = snapshot else {
                 self.showDisconnectedMenu()
                 return
             }
-            self.isConnected = true
             let tripData = snapshot.trip
+            if !self.isConnected || tripData.trainStops.count != self.journeyViewControllers.count {
+                self.refreshMenuBarMenues()
+            }
+            self.isConnected = true
             if let status = snapshot.status {
                 let formatter = MeasurementFormatter()
                 formatter.unitOptions = .providedUnit
@@ -511,14 +543,13 @@ class MenuBarController: NSObject {
             } else {
                 self.currentSpeedMenuItem.title = "Speed unavailable".localized
                 self.internetQualityMenuitem.title = "Internet quality unavailable".localized
-                self.removeSpeedStatusItem()
+                self.currentSpeedStatusItem?.button?.title = "– km/h".localized
             }
             self.trainTypeMenuItem.title = localized("Train model: %@", snapshot.trainType?.trainModel ?? "Unknown".localized)
             self.lastUpdateMenuitem.title = localized("Updated: %@", snapshot.fetchedAt.humanReadableDateAndTimeString)
             self.iceHeaderVC.imageView.image = snapshot.trainType?.trainIcon ?? ICETrainType(tzn: "").trainIcon
             self.iceHeaderVC.imageView.setAccessibilityLabel(snapshot.trainType?.trainModel ?? "Train".localized)
             self.iceStatusItem?.menu = self.menu
-            self.mapVC.stops = tripData.trainStops
             if let origin = tripData.trainStops.first, let destination = tripData.trainStops.last {
                 self.connectionMenuItem.title = "\(tripData.serviceName): \(origin.trainStation.name) → \(destination.trainStation.name)"
             }
@@ -555,17 +586,13 @@ class MenuBarController: NSObject {
 
                 self.refreshAusstiegsalarmMenu(stops: tripData.trainStops)
 
-            } else if tripData.trainStops.count != self.journeyViewControllers.count {
-                self.journeyViewControllers.removeAll()
-                self.refreshMenuBarMenues()
-                self.refreshAusstiegsalarmMenu(stops: tripData.trainStops)
-
             } else {
                 self.journeyViewControllers.forEach { journeyVC in
                     journeyVC.journey = tripData
                 }
             }
             self.iceStatusItem?.menu = self.menu
+            self.menu.update()
         }
     }
     
@@ -576,32 +603,34 @@ class MenuBarController: NSObject {
 
 extension MenuBarController: NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
+        if menu === currentSpeedStatusItem?.menu {
+            updateSpeedRefreshTime()
+            refreshSpeedInStatusBar(forceRefresh: true)
+            speedMenuTimer?.invalidate()
+            let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+                self?.updateSpeedRefreshTime()
+            }
+            speedMenuTimer = timer
+            RunLoop.main.add(timer, forMode: .common)
+            return
+        }
+        guard menu === self.menu else { return }
         
 #if DEBUG
         debugCounter += 1
 #endif
         
-        if self.isConnected == false {
-            self.refreshMenuBarMenues()
-            self.isConnected = true
-        }
-            
         self.refreshMetaData()
-        
-        continousUpdateTimer?.invalidate()
-        continousUpdateTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true, block: { _ in
-            if self.isConnected {
-                self.refreshMetaData()
-            } else {
-                self.continousUpdateTimer?.invalidate()
-            }
-        })
-        
-        RunLoop.main.add(continousUpdateTimer!, forMode: .common)
+        scheduleRefresh(every: 1)
     }
     
     func menuDidClose(_ menu: NSMenu) {
-        continousUpdateTimer?.invalidate()
+        if menu === currentSpeedStatusItem?.menu {
+            speedMenuTimer?.invalidate()
+            return
+        }
+        guard menu === self.menu else { return }
+        scheduleRefresh(every: 15)
     }
 }
 

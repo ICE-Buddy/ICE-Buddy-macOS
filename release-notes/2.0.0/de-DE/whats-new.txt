@@ -1,0 +1,9 @@
+Aus ICE Buddy wird Train Buddy!
+
+• Behebt fehlende Live-Informationen in Zügen der Deutschen Bahn. Neue und ältere ICE-Portale werden unterstützt.
+• Über den ICE hinaus: Unterstützung für französische TGV-Züge, ÖBB Railnet, das ČD-Bord-WLAN und DB Regio Zugportal. Die verfügbaren Informationen hängen vom Bordportal des Zuges ab.
+• Sobald eine Verbindung verfügbar ist, erscheinen die Zugdaten direkt im geöffneten Menü.
+• Ein Klick auf die angeheftete Geschwindigkeit ruft sofort Live-Informationen ab. Das Menü zeigt den Zeitpunkt der letzten erfolgreichen Aktualisierung.
+• Übersichtliche Spalten für Gleis, Uhrzeit und Verspätung. Auch kleine Verspätungen bleiben vollständig sichtbar.
+• Bei API-Problemen lässt sich ein Diagnosebericht prüfen und an trainbuddy@riedel.wtf weitergeben.
+• Die nicht verfügbare Streckenkarte wurde entfernt.

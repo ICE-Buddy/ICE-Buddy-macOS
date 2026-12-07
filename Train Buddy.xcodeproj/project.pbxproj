@@ -27,8 +27,6 @@
 		51444BC02745086000AD2C68 /* JourneyStopCustomViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 51444BBE2745086000AD2C68 /* JourneyStopCustomViewController.xib */; };
 		51444BC327451D9800AD2C68 /* LaunchAtLogin in Frameworks */ = {isa = PBXBuildFile; productRef = 51444BC227451D9800AD2C68 /* LaunchAtLogin */; };
 		51F66F22274A600A0076A3F5 /* SharingMenuitem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51F66F21274A600A0076A3F5 /* SharingMenuitem.swift */; };
-		51F66F25274A796C0076A3F5 /* JourneyMapViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51F66F23274A796C0076A3F5 /* JourneyMapViewController.swift */; };
-		51F66F26274A796C0076A3F5 /* JourneyMapViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 51F66F24274A796C0076A3F5 /* JourneyMapViewController.xib */; };
 		52D85DB706E2F9983E466426 /* TrainIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BECD534C9D00FA3B8DF5860 /* TrainIntents.swift */; };
 		86336E633089F24C00E43071 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 86336E623089F24C00E43071 /* WidgetKit.framework */; };
 		86336E653089F24C00E43071 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 86336E643089F24C00E43071 /* SwiftUI.framework */; };
@@ -113,8 +111,6 @@
 		51444BBE2745086000AD2C68 /* JourneyStopCustomViewController.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = JourneyStopCustomViewController.xib; sourceTree = "<group>"; };
 		51B1CB90284D22F50039671B /* Train-API */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = "Train-API"; path = "../Train-API"; sourceTree = "<group>"; };
 		51F66F21274A600A0076A3F5 /* SharingMenuitem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharingMenuitem.swift; sourceTree = "<group>"; };
-		51F66F23274A796C0076A3F5 /* JourneyMapViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourneyMapViewController.swift; sourceTree = "<group>"; };
-		51F66F24274A796C0076A3F5 /* JourneyMapViewController.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = JourneyMapViewController.xib; sourceTree = "<group>"; };
 		86336E523089F22500E43071 /* Train Buddy iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Train Buddy iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		86336E613089F24C00E43071 /* TrainBuddyWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TrainBuddyWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		86336E623089F24C00E43071 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = /System/Library/Frameworks/WidgetKit.framework; sourceTree = "<absolute>"; };
@@ -249,8 +245,6 @@
 				51444BBD2745086000AD2C68 /* JourneyStopCustomViewController.swift */,
 				51444BBE2745086000AD2C68 /* JourneyStopCustomViewController.xib */,
 				51444BAB2744423300AD2C68 /* JourneyViewController.xib */,
-				51F66F23274A796C0076A3F5 /* JourneyMapViewController.swift */,
-				51F66F24274A796C0076A3F5 /* JourneyMapViewController.xib */,
 				51F66F21274A600A0076A3F5 /* SharingMenuitem.swift */,
 				51444B77274426AF00AD2C68 /* Assets.xcassets */,
 				511D62C227455470001C8399 /* Main.storyboard */,
@@ -505,7 +499,6 @@
 				51444BC02745086000AD2C68 /* JourneyStopCustomViewController.xib in Resources */,
 				511D62C327455470001C8399 /* Main.storyboard in Resources */,
 				511D62C1274553FE001C8399 /* AboutViewController.xib in Resources */,
-				51F66F26274A796C0076A3F5 /* JourneyMapViewController.xib in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -579,7 +572,6 @@
 				51444BA8274438BE00AD2C68 /* ICEHeader.swift in Sources */,
 				51444BBF2745086000AD2C68 /* JourneyStopCustomViewController.swift in Sources */,
 				511D62C0274553FE001C8399 /* AboutViewController.swift in Sources */,
-				51F66F25274A796C0076A3F5 /* JourneyMapViewController.swift in Sources */,
 				51444BAC2744423300AD2C68 /* JourneyViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -786,7 +778,7 @@
 				CODE_SIGN_ENTITLEMENTS = "Train Buddy/Train_Buddy.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 15;
+				CURRENT_PROJECT_VERSION = 16;
 				DEVELOPMENT_TEAM = 52U6XAJSSF;
 				ENABLE_HARDENED_RUNTIME = YES;
 				EXCLUDED_SOURCE_FILE_NAMES = (
@@ -804,7 +796,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
-				MARKETING_VERSION = 1.2.3;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "wtf.riedel.ICE-Buddy";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -820,7 +812,7 @@
 				CODE_SIGN_ENTITLEMENTS = "Train Buddy/Train_Buddy.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 15;
+				CURRENT_PROJECT_VERSION = 16;
 				DEVELOPMENT_TEAM = 52U6XAJSSF;
 				ENABLE_HARDENED_RUNTIME = YES;
 				EXCLUDED_SOURCE_FILE_NAMES = (
@@ -840,7 +832,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
-				MARKETING_VERSION = 1.2.3;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "wtf.riedel.ICE-Buddy";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1319,7 +1311,7 @@
 			repositoryURL = "https://github.com/sindresorhus/LaunchAtLogin";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 4.0.0;
+				minimumVersion = 5.0.2;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

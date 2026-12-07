@@ -2,11 +2,11 @@
 
 # Train Buddy for macOS and iOS
 
-Train Buddy (formerly ICE Buddy) shows your train's journey, speed, delays, next stops and route in your Mac's menu bar. It reads the local onboard portal while you are connected to supported train Wi-Fi.
+Train Buddy (formerly ICE Buddy) shows your train's journey, speed, delays and next stops in your Mac's menu bar. It reads the local onboard portal while you are connected to supported train Wi-Fi.
 
 Supports ICE and TGV, with additional adapters for ÖBB Railnet, ČD onboard Wi-Fi and DB Zugportal. Available information depends on the portal: for example, regional journeys remain visible even without speed data. Reported delays remain visible, including delays below five minutes and at terminal stations.
 
-The existing [Mac App Store listing](https://apps.apple.com/app/id1595947689) remains the released ICE Buddy build until a new version is submitted. See [the implementation and validation notes](CHANGELOG.md) and [API architecture](DBConnect/README.md).
+Version 2.0.0 is prepared for the existing [Mac App Store listing](https://apps.apple.com/app/id1595947689), preserving its identity and preferences. See the [release notes](release-notes/2.0.0/en-US/whats-new.txt). See [the implementation and validation notes](CHANGELOG.md) and [API architecture](DBConnect/README.md).
 
 ## Build and test
 
@@ -18,7 +18,7 @@ swift test --package-path DBConnect
 xcodebuild -project "Train Buddy.xcodeproj" -scheme "Train Buddy" -configuration Debug CODE_SIGNING_ALLOWED=NO build
 ```
 
-The app targets macOS 12 or later. Its bundle ID and preference keys are preserved for updates from ICE Buddy. Use the `--demo` launch argument to inspect the app with bundled ICE sample data without train Wi-Fi. English and German menus are included.
+The app targets macOS 12 or later. Its bundle ID and preference keys are preserved for updates from ICE Buddy. Use the `--demo` launch argument to inspect the app with bundled ICE sample data without train Wi-Fi. English and German menus are included. Click the pinned speed to bypass the five-second cache and fetch live information immediately; its menu shows the age of the last successful refresh. The app checks for a train every 15 seconds while its menu is closed, and refreshes the same menu while it is open. The unavailable route-map feature has been removed.
 
 ## iPhone, widgets and Live Activities
 
