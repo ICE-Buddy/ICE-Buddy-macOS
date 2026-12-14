@@ -46,3 +46,8 @@
 "Looking for your train…" = "Dein Zug wird gesucht…";
 "Last refreshed: %@" = "Zuletzt aktualisiert: %@";
 "Never" = "Noch nie";
+"Try again" = "Erneut versuchen";
+"Close" = "Schließen";
+"Checking the onboard connection…" = "Die Verbindung zum Bordportal wird geprüft…";
+"No supported train Wi-Fi found" = "Kein unterstütztes Zug-WLAN gefunden";
+"Connect to a supported train’s Wi-Fi and try again. Some onboard portals require signing in first. Train Buddy will automatically pop up in your menu bar once you’re connected to a train." = "Verbinde dich mit dem WLAN eines unterstützten Zuges und versuche es erneut. Bei manchen Bordportalen musst du dich zuerst anmelden. Train Buddy erscheint automatisch in deiner Menüleiste, sobald du mit dem WLAN eines Zuges verbunden bist.";

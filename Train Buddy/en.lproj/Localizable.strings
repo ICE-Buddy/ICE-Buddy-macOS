@@ -46,3 +46,8 @@
 "Looking for your train…" = "Looking for your train…";
 "Last refreshed: %@" = "Last refreshed: %@";
 "Never" = "Never";
+"Try again" = "Try again";
+"Close" = "Close";
+"Checking the onboard connection…" = "Checking the onboard connection…";
+"No supported train Wi-Fi found" = "No supported train Wi-Fi found";
+"Connect to a supported train’s Wi-Fi and try again. Some onboard portals require signing in first. Train Buddy will automatically pop up in your menu bar once you’re connected to a train." = "Connect to a supported train’s Wi-Fi and try again. Some onboard portals require signing in first. Train Buddy will automatically pop up in your menu bar once you’re connected to a train.";

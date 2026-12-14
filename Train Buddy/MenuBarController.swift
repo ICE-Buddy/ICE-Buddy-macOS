@@ -35,6 +35,8 @@ class MenuBarController: NSObject {
     private let speedLastRefreshMenuItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private var speedLastRefreshedAt: Date?
     private var speedMenuTimer: Timer?
+    private var connectionWindowController: ConnectionStatusWindowController?
+    private var isUserRefreshInProgress = false
     
     let iceHeaderMenuItem = NSMenuItem()
     
@@ -185,11 +187,21 @@ class MenuBarController: NSObject {
     
     private func refreshSpeedInStatusBar(forceRefresh: Bool = false) {
         guard isSpeedPinned else { return }
-        // Keep the same item across updates, including temporary request failures.
+        dataController.loadSnapshot(demoMode: demoMode, forceRefresh: forceRefresh) { snapshot, _ in
+            self.updateMenu(with: snapshot)
+        }
+    }
+
+    private func updateSpeedStatusItem(with snapshot: TrainSnapshot) {
+        guard isSpeedPinned, let status = snapshot.status else {
+            hideSpeedStatusItem()
+            return
+        }
+        // Reuse the item to preserve its position, but show it only with speed data.
         if currentSpeedStatusItem == nil {
             let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            item.isVisible = false
             item.autosaveName = "current-speed"
-            item.button?.title = "– km/h".localized
             let speedMenu = NSMenu()
             speedMenu.delegate = self
             speedMenu.addItem(speedLastRefreshMenuItem)
@@ -199,16 +211,13 @@ class MenuBarController: NSObject {
             speedMenu.addItem(unpin)
             item.menu = speedMenu
             currentSpeedStatusItem = item
-            updateSpeedRefreshTime()
         }
-        dataController.loadSnapshot(demoMode: demoMode, forceRefresh: forceRefresh) { snapshot, _ in
-            guard self.isSpeedPinned, let snapshot = snapshot, let status = snapshot.status else { return }
-            let formatter = MeasurementFormatter()
-            formatter.unitOptions = .providedUnit
-            self.currentSpeedStatusItem?.button?.title = formatter.string(from: status.currentSpeed)
-            self.speedLastRefreshedAt = snapshot.fetchedAt
-            self.updateSpeedRefreshTime()
-        }
+        let formatter = MeasurementFormatter()
+        formatter.unitOptions = .providedUnit
+        currentSpeedStatusItem?.button?.title = formatter.string(from: status.currentSpeed)
+        speedLastRefreshedAt = snapshot.fetchedAt
+        updateSpeedRefreshTime()
+        currentSpeedStatusItem?.isVisible = true
     }
 
     private func updateSpeedRefreshTime() {
@@ -226,10 +235,16 @@ class MenuBarController: NSObject {
     }
 
     private func removeSpeedStatusItem() {
+        hideSpeedStatusItem()
         if let item = currentSpeedStatusItem { NSStatusBar.system.removeStatusItem(item) }
         currentSpeedStatusItem = nil
-        speedMenuTimer?.invalidate()
         speedLastRefreshedAt = nil
+    }
+
+    private func hideSpeedStatusItem() {
+        currentSpeedStatusItem?.isVisible = false
+        speedMenuTimer?.invalidate()
+        speedMenuTimer = nil
     }
 
     var refreshAusstiegsAlarmMenuNextTime = false
@@ -307,6 +322,7 @@ class MenuBarController: NSObject {
         let statusBar = NSStatusBar.system
         
         iceStatusItem = statusBar.statusItem(withLength: NSStatusItem.squareLength)
+        iceStatusItem?.isVisible = false
         iceStatusItem?.autosaveName = "ice-buddy"
         
         
@@ -475,7 +491,8 @@ class MenuBarController: NSObject {
     var isConnected = false
     private func showDisconnectedMenu(message: String? = nil) {
         isConnected = false
-        currentSpeedStatusItem?.button?.title = "– km/h".localized
+        iceStatusItem?.isVisible = false
+        hideSpeedStatusItem()
         disconnectedMenuItem.title = message ?? "Connect to supported onboard Wi-Fi: ICE, TGV, ÖBB, ČD or DB Regio".localized
         // Keep the same NSMenu while it is tracking. Replacing the status item's
         // menu leaves the open menu showing the old disconnected state.
@@ -518,83 +535,114 @@ class MenuBarController: NSObject {
     @objc func quitApp() {
         NSApp.terminate(nil)
     }
+
+    func openFromUserRequest() {
+        if connectionWindowController == nil {
+            connectionWindowController = ConnectionStatusWindowController(onRetry: { [weak self] in
+                self?.openFromUserRequest()
+            })
+        }
+        connectionWindowController?.showChecking()
+        connectionWindowController?.showWindow(nil)
+        connectionWindowController?.window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        guard !isUserRefreshInProgress else { return }
+        isUserRefreshInProgress = true
+        dataController.loadSnapshot(demoMode: demoMode, forceRefresh: true) { snapshot, _ in
+            self.isUserRefreshInProgress = false
+            self.updateMenu(with: snapshot)
+        }
+    }
     
     @objc func refreshMetaData() {
         
         refreshLaunchAtLoginMenuItems()
 
         dataController.loadSnapshot(demoMode: demoMode) { snapshot, _ in
-            guard let snapshot = snapshot else {
-                self.showDisconnectedMenu()
-                return
-            }
-            let tripData = snapshot.trip
-            if !self.isConnected || tripData.trainStops.count != self.journeyViewControllers.count {
-                self.refreshMenuBarMenues()
-            }
-            self.isConnected = true
-            if let status = snapshot.status {
-                let formatter = MeasurementFormatter()
-                formatter.unitOptions = .providedUnit
-                let speedString = formatter.string(from: status.currentSpeed)
-                self.currentSpeedMenuItem.title = speedString
-                self.currentSpeedStatusItem?.button?.title = speedString
-                self.internetQualityMenuitem.title = localized("Internet quality: %@", status.currentConnectivity ?? "Unknown".localized)
-            } else {
-                self.currentSpeedMenuItem.title = "Speed unavailable".localized
-                self.internetQualityMenuitem.title = "Internet quality unavailable".localized
-                self.currentSpeedStatusItem?.button?.title = "– km/h".localized
-            }
-            self.trainTypeMenuItem.title = localized("Train model: %@", snapshot.trainType?.trainModel ?? "Unknown".localized)
-            self.lastUpdateMenuitem.title = localized("Updated: %@", snapshot.fetchedAt.humanReadableDateAndTimeString)
-            self.iceHeaderVC.imageView.image = snapshot.trainType?.trainIcon ?? ICETrainType(tzn: "").trainIcon
-            self.iceHeaderVC.imageView.setAccessibilityLabel(snapshot.trainType?.trainModel ?? "Train".localized)
-            self.iceStatusItem?.menu = self.menu
-            if let origin = tripData.trainStops.first, let destination = tripData.trainStops.last {
-                self.connectionMenuItem.title = "\(tripData.serviceName): \(origin.trainStation.name) → \(destination.trainStation.name)"
-            }
-
-
-
-            if self.refreshAusstiegsAlarmMenuNextTime {
-                self.refreshAusstiegsalarmMenu(stops: tripData.trainStops)
-            }
-
-            if let nextStop = tripData.trainStops.nextStop {
-                if let humanReadableArrivalTime = (nextStop.actualArrival ?? nextStop.scheduledArrival)?.minuteTimeString {
-                    self.nextStopValueMenuItem.title = "\(humanReadableArrivalTime), \(nextStop.trainStation.name)"
-                }
-
-                if let track = nextStop.trainTrack?.actual {
-                    self.nextStopTrackMenuItem.title = "Track: \(track)"
-                } else {
-                    self.nextStopTrackMenuItem.title = ""
-                }
-            }
-
-            if self.journeyViewControllers.isEmpty {
-                self.journeyViewControllers = tripData.trainStops.enumerated().map({ enumeration in
-                    return JourneyStopCustomViewController(stopIndex: enumeration.offset, journey: tripData)
-                })
-
-                self.journeyViewControllers.enumerated().forEach { enumeration in
-                    let index = 6 + enumeration.offset
-                    let stopMenuItem = NSMenuItem()
-                    stopMenuItem.view = enumeration.element.view
-                    self.menu.insertItem(stopMenuItem, at: index)
-                }
-
-                self.refreshAusstiegsalarmMenu(stops: tripData.trainStops)
-
-            } else {
-                self.journeyViewControllers.forEach { journeyVC in
-                    journeyVC.journey = tripData
-                }
-            }
-            self.iceStatusItem?.menu = self.menu
-            self.menu.update()
+            self.updateMenu(with: snapshot)
         }
     }
+
+    private func updateMenu(with snapshot: TrainSnapshot?) {
+        guard let snapshot = snapshot else {
+            self.showDisconnectedMenu()
+            if !isUserRefreshInProgress { connectionWindowController?.showUnavailable() }
+            return
+        }
+        let tripData = snapshot.trip
+        if !self.isConnected || tripData.trainStops.count != self.journeyViewControllers.count {
+            self.refreshMenuBarMenues()
+        }
+        self.isConnected = true
+        self.iceStatusItem?.isVisible = true
+        self.updateSpeedStatusItem(with: snapshot)
+        if let status = snapshot.status {
+            let formatter = MeasurementFormatter()
+            formatter.unitOptions = .providedUnit
+            let speedString = formatter.string(from: status.currentSpeed)
+            self.currentSpeedMenuItem.title = speedString
+            self.internetQualityMenuitem.title = localized("Internet quality: %@", status.currentConnectivity ?? "Unknown".localized)
+        } else {
+            self.currentSpeedMenuItem.title = "Speed unavailable".localized
+            self.internetQualityMenuitem.title = "Internet quality unavailable".localized
+        }
+        self.trainTypeMenuItem.title = localized("Train model: %@", snapshot.trainType?.trainModel ?? "Unknown".localized)
+        self.lastUpdateMenuitem.title = localized("Updated: %@", snapshot.fetchedAt.humanReadableDateAndTimeString)
+        self.iceHeaderVC.imageView.image = snapshot.trainType?.trainIcon ?? ICETrainType(tzn: "").trainIcon
+        self.iceHeaderVC.imageView.setAccessibilityLabel(snapshot.trainType?.trainModel ?? "Train".localized)
+        self.iceStatusItem?.menu = self.menu
+        if let origin = tripData.trainStops.first, let destination = tripData.trainStops.last {
+            self.connectionMenuItem.title = "\(tripData.serviceName): \(origin.trainStation.name) → \(destination.trainStation.name)"
+        }
+
+
+
+        if self.refreshAusstiegsAlarmMenuNextTime {
+            self.refreshAusstiegsalarmMenu(stops: tripData.trainStops)
+        }
+
+        if let nextStop = tripData.trainStops.nextStop {
+            if let humanReadableArrivalTime = (nextStop.actualArrival ?? nextStop.scheduledArrival)?.minuteTimeString {
+                self.nextStopValueMenuItem.title = "\(humanReadableArrivalTime), \(nextStop.trainStation.name)"
+            }
+
+            if let track = nextStop.trainTrack?.actual {
+                self.nextStopTrackMenuItem.title = "Track: \(track)"
+            } else {
+                self.nextStopTrackMenuItem.title = ""
+            }
+        }
+
+        if self.journeyViewControllers.isEmpty {
+            self.journeyViewControllers = tripData.trainStops.enumerated().map({ enumeration in
+                return JourneyStopCustomViewController(stopIndex: enumeration.offset, journey: tripData)
+            })
+
+            self.journeyViewControllers.enumerated().forEach { enumeration in
+                let index = 6 + enumeration.offset
+                let stopMenuItem = NSMenuItem()
+                stopMenuItem.view = enumeration.element.view
+                self.menu.insertItem(stopMenuItem, at: index)
+            }
+
+            self.refreshAusstiegsalarmMenu(stops: tripData.trainStops)
+
+        } else {
+            self.journeyViewControllers.forEach { journeyVC in
+                journeyVC.journey = tripData
+            }
+        }
+        self.iceStatusItem?.menu = self.menu
+        self.menu.update()
+        if !isUserRefreshInProgress, connectionWindowController?.window?.isVisible == true {
+            let shouldOpenMenu = connectionWindowController?.window?.isKeyWindow == true
+            connectionWindowController?.close()
+            if shouldOpenMenu {
+                DispatchQueue.main.async { [weak self] in self?.iceStatusItem?.button?.performClick(nil) }
+            }
+        }
+    }
+
     
 #if DEBUG
     var debugCounter = 0

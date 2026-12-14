@@ -6,6 +6,7 @@
 //
 
 import Cocoa
+import Carbon
 import LaunchAtLogin
 import ServiceManagement
 
@@ -32,8 +33,30 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
+        let showLaunchFeedback = Self.isUserLaunch(NSAppleEventManager.shared().currentAppleEvent)
         migrateLaunchAtLogin()
         MenuBarController.shared.refreshMenuBarItems()
+        if showLaunchFeedback {
+            MenuBarController.shared.openFromUserRequest()
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        MenuBarController.shared.openFromUserRequest()
+        return false
+    }
+
+    private static func isUserLaunch(_ event: NSAppleEventDescriptor?) -> Bool {
+        guard let event = event, event.eventID == kAEOpenApplication else { return false }
+        let source = event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue
+        if source == keyAELaunchedAsLogInItem || source == keyAELaunchedAsServiceItem { return false }
+        // The pre-macOS 13 login helper launches the main app through NSWorkspace.
+        if let senderPID = event.attributeDescriptor(forKeyword: keySenderPIDAttr)?.int32Value,
+           let sender = NSRunningApplication(processIdentifier: senderPID),
+           sender.bundleIdentifier == Bundle.main.bundleIdentifier.map({ $0 + "-LaunchAtLoginHelper" }) {
+            return false
+        }
+        return true
     }
 
     private func migrateLaunchAtLogin() {

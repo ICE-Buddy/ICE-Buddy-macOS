@@ -111,7 +111,7 @@
                     <constraints>
                         <constraint firstAttribute="height" constant="135" id="qgD-em-lpn"/>
                     </constraints>
-                    <imageCell key="cell" refusesFirstResponder="YES" alignment="left" imageScaling="proportionallyDown" image="Train Buddy App icon" id="g33-F8-nKJ"/>
+                    <imageCell key="cell" refusesFirstResponder="YES" alignment="left" imageScaling="proportionallyDown" image="NSApplicationIcon" id="g33-F8-nKJ"/>
                 </imageView>
             </subviews>
             <constraints>
@@ -136,6 +136,6 @@
         </customView>
     </objects>
     <resources>
-        <image name="Train Buddy App icon" width="960" height="960"/>
+        <image name="NSApplicationIcon" width="128" height="128"/>
     </resources>
 </document>
